@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f1e3d" />
+  <title>果安扣 Pro · 鲜果信任双核闭环</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: { 900: '#0f1e3d', 700: '#1a3266', 500: '#3a60c8', 100: '#e6ecf7' },
+            mei:  { 600: '#c12a3a', 500: '#dc3545', 400: '#e65a6a', 50: '#fdecee' },
+            ok:   { 600: '#0f9d6e', 500: '#10b981', 100: '#d1fae5' },
+            warn: { 600: '#b8851e', 500: '#f59e0b', 100: '#fef3c7' }
+          },
+          fontFamily: {
+            sans: ['"PingFang SC"','"Hiragino Sans GB"','-apple-system','system-ui','sans-serif']
+          },
+          boxShadow: {
+            glass: '0 10px 40px -10px rgba(20,40,90,0.15)',
+            'glass-strong': '0 20px 50px -16px rgba(20,40,90,0.22)',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    html, body { -webkit-tap-highlight-color: transparent; }
+    body {
+      background: radial-gradient(120% 80% at 20% 0%, #ffffff 0%, #eef3fb 60%, #e3ebf7 100%);
+      min-height: 100vh;
+    }
+    .glass { background: rgba(255,255,255,0.78); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.7); }
+    .glass-dark { background: linear-gradient(135deg,#102450,#1a3266); }
+    .view { display: none; animation: fade .25s ease; }
+    .view.active { display: block; }
+    @keyframes fade { from { opacity: 0; transform: translateY(8px);} to { opacity: 1; transform: translateY(0);} }
+    .scanline { background: linear-gradient(180deg, transparent 0%, rgba(58,96,200,0.55) 50%, transparent 100%); height: 3px; position: absolute; left: 6%; right: 6%; animation: scan 2s linear infinite; box-shadow: 0 0 14px 2px rgba(58,96,200,.5); }
+    @keyframes scan { 0% { top: 8%; } 50% { top: 92%; } 100% { top: 8%;} }
+    .pulse-ring { box-shadow: 0 0 0 0 rgba(58,96,200,.5); animation: ring 1.6s ease-out infinite; }
+    @keyframes ring { 0% { box-shadow: 0 0 0 0 rgba(58,96,200,.5);} 80% { box-shadow: 0 0 0 28px rgba(58,96,200,0);} 100% { box-shadow: 0 0 0 0 rgba(58,96,200,0);} }
+    .chip { display: inline-flex; align-items: center; gap:.3rem; padding:.18rem .55rem; font-size:.7rem; border-radius:.5rem; line-height: 1.2; font-weight: 500; }
+    .node-dot { width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 5px rgba(58,96,200,.13);}
+    .verdict-shadow-green { box-shadow: 0 18px 50px -10px rgba(16,185,129,.42); }
+    .verdict-shadow-red   { box-shadow: 0 18px 50px -10px rgba(220,53,69,.42); }
+    .verdict-shadow-warn  { box-shadow: 0 18px 50px -10px rgba(245,158,11,.42); }
+    .ct-line { height: 6px; border-radius: 3px; }
+    .shake { animation: shake .4s ease; }
+    @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-3px)} 75%{transform:translateX(3px)} }
+    .max-phone { max-width: 480px; }
+    .icon-tile { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; flex-shrink: 0; }
+    .icon-tile svg { width: 18px; height: 18px; stroke-width: 2; }
+    .icon-tile-lg { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; flex-shrink: 0; }
+    .icon-tile-lg svg { width: 28px; height: 28px; stroke-width: 2; }
+    .scan-spinner { animation: rot 1.4s linear infinite; }
+    @keyframes rot { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body class="font-sans text-navy-900">
+
+<!-- ============= SVG ICON LIBRARY ============= -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- qr-code -->
+    <symbol id="i-qr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>
+      <path d="M14 14h3v3h-3zM20 14h1M14 20h3M20 17v4M17 21h4"/>
+    </symbol>
+    <!-- shield with check (blockchain) -->
+    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>
+    </symbol>
+    <!-- flask / test strip -->
+    <symbol id="i-flask" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M10 2v6L4 18a2 2 0 0 0 1.7 3h12.6A2 2 0 0 0 20 18L14 8V2"/><path d="M8 2h8"/><path d="M7 14h10"/>
+    </symbol>
+    <!-- cpu (AI) -->
+    <symbol id="i-cpu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/>
+      <path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>
+    </symbol>
+    <!-- camera -->
+    <symbol id="i-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="4"/>
+    </symbol>
+    <!-- check-circle -->
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/>
+    </symbol>
+    <!-- check (bare) -->
+    <symbol id="i-tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20 6 9 17l-5-5"/>
+    </symbol>
+    <!-- alert -->
+    <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M10.3 3.86 1.82 18a2 2 0 0 0 1.7 3h16.96a2 2 0 0 0 1.7-3L13.7 3.86a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h0"/>
+    </symbol>
+    <!-- close / x -->
+    <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M18 6 6 18M6 6l12 12"/>
+    </symbol>
+    <!-- refresh -->
+    <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.8 1 6.5 2.7L21 8"/><path d="M21 3v5h-5"/>
+    </symbol>
+    <!-- tree -->
+    <symbol id="i-tree" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 2c2 3 4 4 4 7a4 4 0 0 1-4 4 4 4 0 0 1-4-4c0-3 2-4 4-7z"/><path d="M12 13v9"/><path d="M8 22h8"/>
+    </symbol>
+    <!-- package -->
+    <symbol id="i-package" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M16.5 9.4 7.55 4.24"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.27 6.96 12 12.01l8.73-5.05M12 22.08V12"/>
+    </symbol>
+    <!-- truck -->
+    <symbol id="i-truck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M10 17h4V6H2v11h2"/><path d="M22 17h-2V11h-6"/><path d="M14 17h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>
+    </symbol>
+    <!-- store -->
+    <symbol id="i-store" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 9V8a2 2 0 0 1 .6-1.4L5 5h14l1.4 1.6A2 2 0 0 1 21 8v1"/><path d="M4 9v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"/><path d="M3 9h18"/><path d="M9 22V12h6v10"/>
+    </symbol>
+    <!-- map-pin -->
+    <symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20 10c0 7-8 12-8 12s-8-5-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>
+    </symbol>
+    <!-- link / chain -->
+    <symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-2 2"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l2-2"/>
+    </symbol>
+    <!-- clock -->
+    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+    </symbol>
+    <!-- loader -->
+    <symbol id="i-loader" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+    </symbol>
+    <!-- sparkles -->
+    <symbol id="i-sparkles" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m12 3-1.5 4.5L6 9l4.5 1.5L12 15l1.5-4.5L18 9l-4.5-1.5z"/><path d="M19 17v4M21 19h-4"/>
+    </symbol>
+    <!-- image -->
+    <symbol id="i-image" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>
+    </symbol>
+    <!-- arrow-right -->
+    <symbol id="i-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 12h14M13 5l7 7-7 7"/>
+    </symbol>
+    <!-- thermometer -->
+    <symbol id="i-thermo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>
+    </symbol>
+    <!-- berry / yangmei (custom) -->
+    <symbol id="i-berry" viewBox="0 0 24 24" fill="currentColor">
+      <circle cx="12" cy="14" r="6"/>
+      <path d="M12 8c0-3 2-5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div id="app" class="max-phone mx-auto min-h-screen relative">
+
+  <!-- ===== TOP BAR ===== -->
+  <header class="sticky top-0 z-30 px-4 pt-3 pb-2 backdrop-blur-md bg-white/70 border-b border-white/40">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl glass-dark grid place-items-center text-white">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <div class="text-sm font-bold leading-tight tracking-wide">果安扣 <span class="text-mei-500">Pro</span></div>
+          <div class="text-[10px] text-navy-700/60 leading-tight">鲜果信任双核闭环</div>
+        </div>
+      </div>
+      <button onclick="go('view-home')" class="flex items-center gap-1 text-xs text-navy-700/60 hover:text-navy-500 px-2 py-1 rounded-lg active:bg-navy-100/50">
+        <svg class="w-4 h-4"><use href="#i-refresh"/></svg>
+        重新开始
+      </button>
+    </div>
+  </header>
+
+  <!-- ===== VIEW: HOME ===== -->
+  <section id="view-home" class="view active px-4 pt-6 pb-28">
+    <div class="text-center mb-6">
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-mei-50 text-mei-600 text-xs font-medium mb-3">
+        <span class="w-1.5 h-1.5 rounded-full bg-mei-500"></span>
+        漳州杨梅安全溯源
+      </div>
+      <h1 class="text-[28px] font-bold leading-[1.2] mb-2 tracking-tight">扫一扫<br/>看见鲜果的<span class="text-navy-500">每一步</span></h1>
+      <p class="text-sm text-navy-700/70">用区块链锁死过去，用 AI 测出现在</p>
+    </div>
+
+    <!-- big scan card -->
+    <div class="glass rounded-3xl p-5 mb-4 shadow-glass">
+      <div class="relative aspect-square rounded-2xl bg-gradient-to-br from-slate-50 to-slate-100 overflow-hidden">
+        <div class="absolute top-3 left-3 w-7 h-7 border-t-2 border-l-2 border-navy-500 rounded-tl-lg"></div>
+        <div class="absolute top-3 right-3 w-7 h-7 border-t-2 border-r-2 border-navy-500 rounded-tr-lg"></div>
+        <div class="absolute bottom-3 left-3 w-7 h-7 border-b-2 border-l-2 border-navy-500 rounded-bl-lg"></div>
+        <div class="absolute bottom-3 right-3 w-7 h-7 border-b-2 border-r-2 border-navy-500 rounded-br-lg"></div>
+        <!-- real QR -->
+        <img src="qr.png" alt="QR" class="absolute inset-[10%] w-[80%] h-[80%] object-contain" />
+        <div class="scanline"></div>
+      </div>
+      <button onclick="go('view-qrscan')" class="mt-5 w-full py-4 rounded-2xl glass-dark text-white font-semibold tracking-wide active:scale-[.98] transition relative pulse-ring flex items-center justify-center gap-2">
+        <svg class="w-5 h-5"><use href="#i-qr"/></svg>
+        开始扫码
+      </button>
+      <p class="text-center text-[11px] text-navy-700/50 mt-2">将摄像头对准封签二维码即可查链上档案</p>
+    </div>
+
+    <!-- value props -->
+    <div class="grid grid-cols-2 gap-3">
+      <div class="glass rounded-2xl p-4 shadow-glass">
+        <div class="icon-tile-lg bg-navy-500/10 text-navy-500 mb-3">
+          <svg><use href="#i-shield"/></svg>
+        </div>
+        <div class="text-sm font-semibold">区块链溯源</div>
+        <div class="text-[11px] text-navy-700/60 mt-1">4 节点全网共监督</div>
+      </div>
+      <div class="glass rounded-2xl p-4 shadow-glass">
+        <div class="icon-tile-lg bg-mei-50 text-mei-500 mb-3">
+          <svg><use href="#i-cpu"/></svg>
+        </div>
+        <div class="text-sm font-semibold">AI 胶体金快检</div>
+        <div class="text-[11px] text-navy-700/60 mt-1">30 秒现场判读</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== VIEW: QR SCANNER (REAL CAMERA) ===== -->
+  <section id="view-qrscan" class="view px-4 pt-4 pb-24">
+    <div class="text-center mb-3">
+      <div class="text-base font-bold">扫描封签二维码</div>
+      <div class="text-[11px] text-navy-700/55 mt-0.5">实时识别 · 无需对焦</div>
+    </div>
+    <div class="glass rounded-3xl p-3 shadow-glass">
+      <div class="relative aspect-[3/4] rounded-2xl bg-black overflow-hidden">
+        <video id="qr-cam" autoplay playsinline muted class="absolute inset-0 w-full h-full object-cover"></video>
+        <canvas id="qr-canvas" class="hidden"></canvas>
+        <!-- 取景框 -->
+        <div class="absolute inset-x-[18%] inset-y-[22%] pointer-events-none">
+          <div class="absolute top-0 left-0 w-10 h-10 border-t-[3px] border-l-[3px] border-white rounded-tl-lg"></div>
+          <div class="absolute top-0 right-0 w-10 h-10 border-t-[3px] border-r-[3px] border-white rounded-tr-lg"></div>
+          <div class="absolute bottom-0 left-0 w-10 h-10 border-b-[3px] border-l-[3px] border-white rounded-bl-lg"></div>
+          <div class="absolute bottom-0 right-0 w-10 h-10 border-b-[3px] border-r-[3px] border-white rounded-br-lg"></div>
+          <div class="scanline"></div>
+        </div>
+        <!-- 状态条 -->
+        <div id="qr-status" class="absolute bottom-4 inset-x-4 text-center text-white text-sm bg-black/45 backdrop-blur-md rounded-xl py-2.5 px-3 flex items-center justify-center gap-2">
+          <svg class="w-4 h-4"><use href="#i-loader"/></svg>
+          <span>正在打开摄像头…</span>
+        </div>
+        <div id="qr-error" class="absolute inset-0 hidden bg-black/70 grid place-items-center text-white p-6 text-center">
+          <div>
+            <svg class="w-10 h-10 mx-auto mb-2 opacity-80"><use href="#i-alert"/></svg>
+            <div id="qr-error-text" class="text-sm"></div>
+            <div class="text-[11px] opacity-60 mt-2">在 iOS 上请使用 Safari，并允许相机权限</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <button onclick="go('view-home')" class="mt-4 w-full py-3 rounded-2xl glass text-navy-700 font-medium active:scale-[.98] transition flex items-center justify-center gap-2">
+      <svg class="w-4 h-4"><use href="#i-x"/></svg>
+      取消
+    </button>
+  </section>
+
+  <!-- ===== VIEW: SCANNING (post-decode animation) ===== -->
+  <section id="view-scanning" class="view px-4 pt-12 pb-28 text-center">
+    <div class="w-32 h-32 mx-auto relative mb-6">
+      <div class="absolute inset-0 rounded-full bg-navy-500/15 animate-ping"></div>
+      <div class="absolute inset-2 rounded-full glass-dark text-white grid place-items-center">
+        <svg class="w-14 h-14 scan-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9" stroke-dasharray="42 14" />
+        </svg>
+      </div>
+    </div>
+    <h2 class="text-xl font-bold mb-1">正在解析封签</h2>
+    <p class="text-xs text-navy-700/60 mb-6">读取链上数字档案</p>
+    <div class="glass rounded-2xl p-4 text-left text-xs space-y-2 max-w-xs mx-auto shadow-glass">
+      <div id="scan-log-1" class="opacity-30 flex items-center gap-2"><svg class="w-3.5 h-3.5"><use href="#i-loader"/></svg>校验封签防伪锁扣</div>
+      <div id="scan-log-2" class="opacity-30 flex items-center gap-2"><svg class="w-3.5 h-3.5"><use href="#i-loader"/></svg>提取二维码哈希</div>
+      <div id="scan-log-3" class="opacity-30 flex items-center gap-2"><svg class="w-3.5 h-3.5"><use href="#i-loader"/></svg>区块链节点查询</div>
+      <div id="scan-log-4" class="opacity-30 flex items-center gap-2"><svg class="w-3.5 h-3.5"><use href="#i-loader"/></svg>拉取检测数据</div>
+    </div>
+  </section>
+
+  <!-- ===== VIEW: TRACE REPORT ===== -->
+  <section id="view-trace" class="view px-4 pt-4 pb-32">
+    <!-- product card -->
+    <div class="glass rounded-3xl p-4 mb-4 shadow-glass">
+      <div class="flex gap-3 items-center">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-mei-600 to-mei-400 grid place-items-center text-white shrink-0">
+          <svg class="w-8 h-8"><use href="#i-berry"/></svg>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="text-[10px] text-navy-700/55 uppercase tracking-wider">封签编号</div>
+          <div class="font-bold text-base tracking-tight">GA240518001</div>
+          <div class="text-[11px] mt-0.5 text-navy-700/70">漳州早熟乌梅 · 5 斤装</div>
+        </div>
+        <div class="chip bg-ok-100 text-ok-600 shrink-0">
+          <svg class="w-3 h-3"><use href="#i-tick"/></svg>链上完整
+        </div>
+      </div>
+      <div class="mt-3 pt-3 border-t border-navy-100/60 flex items-center justify-between text-[11px]">
+        <div class="flex items-center gap-1.5 text-navy-700/70">
+          <svg class="w-3.5 h-3.5 text-navy-500"><use href="#i-qr"/></svg>
+          本批次累计被扫描
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="font-bold text-navy-900 text-base tracking-tight" id="scan-count">--</span>
+          <span class="text-navy-700/55">次</span>
+        </div>
+      </div>
+      <div class="text-[10px] text-navy-700/45 mt-1.5 flex justify-between">
+        <span>首次查询 <span id="scan-first">--</span></span>
+        <span>最近 <span id="scan-last">--</span></span>
+      </div>
+    </div>
+
+    <!-- blockchain timeline -->
+    <div class="glass rounded-3xl p-5 mb-4 shadow-glass">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <div class="icon-tile bg-navy-500/10 text-navy-500">
+            <svg><use href="#i-link"/></svg>
+          </div>
+          <div>
+            <div class="text-sm font-bold leading-tight">区块链溯源档案</div>
+            <div class="text-[10px] text-navy-700/55">全网共同监督 · 不可篡改</div>
+          </div>
+        </div>
+        <div class="text-right">
+          <div class="text-[10px] text-navy-700/55 leading-tight">区块高度</div>
+          <div class="text-[11px] font-mono text-navy-700 leading-tight">#98 412 357</div>
+        </div>
+      </div>
+      <div id="trace-nodes" class="relative pl-6 space-y-4 mt-2 before:absolute before:top-2 before:bottom-2 before:left-[8px] before:w-[2px] before:bg-gradient-to-b before:from-navy-500/45 before:via-navy-500/25 before:to-navy-500/10"></div>
+    </div>
+
+    <!-- CTA -->
+    <div class="glass rounded-3xl p-4 shadow-glass">
+      <div class="flex items-start gap-3 mb-3">
+        <div class="icon-tile bg-mei-50 text-mei-500">
+          <svg><use href="#i-flask"/></svg>
+        </div>
+        <div class="flex-1">
+          <div class="text-sm font-bold">链上档案完整</div>
+          <div class="text-[11px] text-navy-700/60 mt-0.5">但中途是否被换货？用试纸当场验货</div>
+        </div>
+      </div>
+      <button onclick="go('view-detect')" class="w-full py-3.5 rounded-2xl bg-gradient-to-br from-navy-500 to-navy-700 text-white font-semibold active:scale-[.98] transition flex items-center justify-center gap-2">
+        <svg class="w-5 h-5"><use href="#i-camera"/></svg>
+        启动 AI 胶体金快检
+      </button>
+    </div>
+  </section>
+
+  <!-- ===== VIEW: DETECT / CAMERA ===== -->
+  <section id="view-detect" class="view px-4 pt-4 pb-32">
+    <div class="glass rounded-3xl p-5 mb-4 shadow-glass">
+      <div class="flex items-center justify-between mb-1">
+        <div class="text-sm font-bold">4 步快检 · 30 秒出结果</div>
+        <div class="chip bg-mei-50 text-mei-600"><svg class="w-3 h-3"><use href="#i-clock"/></svg>实时</div>
+      </div>
+      <div class="text-[11px] text-navy-700/60 mb-4">把实验室级检测，浓缩进手机的 30 秒</div>
+      <div class="grid grid-cols-4 gap-2">
+        <div class="text-center"><div class="w-9 h-9 mx-auto rounded-full bg-navy-500/10 text-navy-500 grid place-items-center font-bold">1</div><div class="text-[10px] mt-1.5 text-navy-700/70 leading-tight">棉签<br/>取样</div></div>
+        <div class="text-center"><div class="w-9 h-9 mx-auto rounded-full bg-navy-500/10 text-navy-500 grid place-items-center font-bold">2</div><div class="text-[10px] mt-1.5 text-navy-700/70 leading-tight">提取液<br/>处理</div></div>
+        <div class="text-center"><div class="w-9 h-9 mx-auto rounded-full bg-navy-500/10 text-navy-500 grid place-items-center font-bold">3</div><div class="text-[10px] mt-1.5 text-navy-700/70 leading-tight">滴样到<br/>封签</div></div>
+        <div class="text-center"><div class="w-9 h-9 mx-auto rounded-full bg-mei-500 text-white grid place-items-center font-bold animate-pulse">4</div><div class="text-[10px] mt-1.5 text-mei-600 font-medium leading-tight">拍照<br/>AI 判读</div></div>
+      </div>
+    </div>
+
+    <!-- camera view -->
+    <div class="glass rounded-3xl p-3 mb-4 shadow-glass">
+      <div class="relative aspect-[3/4] rounded-2xl bg-black overflow-hidden">
+        <video id="cam" autoplay playsinline muted class="absolute inset-0 w-full h-full object-cover"></video>
+        <canvas id="cam-canvas" class="absolute inset-0 w-full h-full object-cover hidden"></canvas>
+        <div id="reticle" class="absolute inset-0 pointer-events-none">
+          <div class="absolute inset-x-[28%] inset-y-[18%] border-2 border-white/80 rounded-2xl">
+            <div class="absolute -top-7 left-0 right-0 text-center text-white text-xs tracking-wider drop-shadow">将封签对准取景框</div>
+            <div class="absolute left-2 right-2 top-1/3 ct-line border-2 border-white/50 rounded"></div>
+            <div class="absolute left-2 right-2 top-2/3 ct-line border-2 border-white/50 rounded"></div>
+            <div class="absolute -bottom-6 left-2 text-[10px] text-white/80">C 线</div>
+            <div class="absolute -bottom-6 right-2 text-[10px] text-white/80">T 线</div>
+          </div>
+        </div>
+        <div id="cam-fallback" class="absolute inset-0 grid place-items-center text-white/80 text-sm hidden">
+          <div class="text-center">
+            <svg class="w-12 h-12 mx-auto opacity-80 mb-2"><use href="#i-camera"/></svg>
+            <div>未授权摄像头</div>
+            <div class="text-[11px] opacity-60 mt-1">请使用样张进行检测</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-3">
+      <button onclick="pickPhoto()" class="py-3.5 rounded-2xl glass text-navy-700 font-medium active:scale-[.98] transition flex items-center justify-center gap-2 shadow-glass">
+        <svg class="w-5 h-5"><use href="#i-image"/></svg>
+        相册选择
+      </button>
+      <button onclick="capture()" class="py-3.5 rounded-2xl bg-gradient-to-br from-mei-600 to-mei-400 text-white font-semibold active:scale-[.98] transition pulse-ring flex items-center justify-center gap-2">
+        <svg class="w-5 h-5"><use href="#i-camera"/></svg>
+        拍照判读
+      </button>
+    </div>
+    <p class="text-center text-[11px] text-navy-700/50 mt-3 flex items-center justify-center gap-1">
+      <svg class="w-3 h-3"><use href="#i-sparkles"/></svg>
+      AI 自动识别 C / T 线显色 + 环境光校准
+    </p>
+  </section>
+
+  <!-- ===== VIEW: AI ANALYZING ===== -->
+  <section id="view-analyzing" class="view px-4 pt-12 pb-28 text-center">
+    <div class="w-32 h-32 mx-auto relative mb-6">
+      <div class="absolute inset-0 rounded-full bg-mei-500/15 animate-ping"></div>
+      <div class="absolute inset-2 rounded-full bg-gradient-to-br from-mei-600 to-mei-400 grid place-items-center text-white">
+        <svg class="w-14 h-14"><use href="#i-cpu"/></svg>
+      </div>
+    </div>
+    <h2 class="text-xl font-bold mb-1">AI 正在判读</h2>
+    <p class="text-xs text-navy-700/60 mb-6">环境光校准 · C/T 线识别 · 显色定量</p>
+    <div class="glass rounded-2xl p-4 text-left text-xs space-y-2 max-w-xs mx-auto shadow-glass">
+      <div id="ai-log-1" class="opacity-30 flex items-center gap-2"><svg class="w-3.5 h-3.5"><use href="#i-loader"/></svg>环境光基准色块校准</div>
+      <div id="ai-log-2" class="opacity-30 flex items-center gap-2"><svg class="w-3.5 h-3.5"><use href="#i-loader"/></svg>试纸 C 线定位</div>
+      <div id="ai-log-3" class="opacity-30 flex items-center gap-2"><svg class="w-3.5 h-3.5"><use href="#i-loader"/></svg>试纸 T 线显色定量</div>
+      <div id="ai-log-4" class="opacity-30 flex items-center gap-2"><svg class="w-3.5 h-3.5"><use href="#i-loader"/></svg>链上数据交叉比对</div>
+      <div id="ai-log-5" class="opacity-30 flex items-center gap-2"><svg class="w-3.5 h-3.5"><use href="#i-loader"/></svg>双核联合判定</div>
+    </div>
+    <div id="ai-err" class="mt-4 text-xs text-mei-600 hidden"></div>
+  </section>
+
+  <!-- ===== VIEW: RESULT ===== -->
+  <section id="view-result" class="view px-4 pt-4 pb-32">
+    <!-- verdict hero -->
+    <div id="verdict-hero" class="glass rounded-3xl p-6 text-center mb-4 verdict-shadow-green relative overflow-hidden shadow-glass-strong">
+      <div id="verdict-icon" class="w-20 h-20 mx-auto rounded-full bg-ok-500 grid place-items-center text-white mb-3 shadow-lg">
+        <svg class="w-10 h-10" stroke-width="2.5"><use href="#i-tick"/></svg>
+      </div>
+      <div id="verdict-title" class="text-2xl font-bold mb-1 text-ok-600">双重安全</div>
+      <div id="verdict-sub" class="text-xs text-navy-700/60">区块链档案完整 · AI 试纸阴性</div>
+      <div id="verdict-chip" class="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-ok-100 text-ok-600 text-xs font-medium">
+        <svg class="w-3.5 h-3.5"><use href="#i-clock"/></svg>
+        放心食用 · 检测耗时 <span id="verdict-time">--</span>
+      </div>
+    </div>
+
+    <!-- breakdown -->
+    <div class="space-y-3 mb-4">
+      <!-- blockchain card -->
+      <div class="glass rounded-2xl p-4 shadow-glass">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-2.5">
+            <div class="icon-tile bg-navy-500/10 text-navy-500">
+              <svg><use href="#i-link"/></svg>
+            </div>
+            <div>
+              <div class="text-sm font-bold leading-tight">区块链验证</div>
+              <div class="text-[10px] text-navy-700/55 mt-0.5">锁定过去 · 不可篡改</div>
+            </div>
+          </div>
+          <div id="bc-status" class="chip bg-ok-100 text-ok-600">
+            <svg class="w-3 h-3"><use href="#i-tick"/></svg>通过
+          </div>
+        </div>
+        <div class="grid grid-cols-4 gap-1.5 mt-3 text-center">
+          <div><svg class="w-5 h-5 mx-auto text-ok-500"><use href="#i-tree"/></svg><div class="text-[10px] text-navy-700/70 mt-1">采摘</div></div>
+          <div><svg class="w-5 h-5 mx-auto text-ok-500"><use href="#i-package"/></svg><div class="text-[10px] text-navy-700/70 mt-1">打包</div></div>
+          <div><svg class="w-5 h-5 mx-auto text-ok-500"><use href="#i-truck"/></svg><div class="text-[10px] text-navy-700/70 mt-1">冷链</div></div>
+          <div><svg class="w-5 h-5 mx-auto text-ok-500"><use href="#i-store"/></svg><div class="text-[10px] text-navy-700/70 mt-1">上架</div></div>
+        </div>
+      </div>
+
+      <!-- AI detection card -->
+      <div class="glass rounded-2xl p-4 shadow-glass">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-2.5">
+            <div class="icon-tile bg-mei-50 text-mei-500">
+              <svg><use href="#i-flask"/></svg>
+            </div>
+            <div>
+              <div class="text-sm font-bold leading-tight">AI 胶体金快检</div>
+              <div class="text-[10px] text-navy-700/55 mt-0.5">掌控现在 · 30 秒判读</div>
+            </div>
+          </div>
+          <div id="ai-status" class="chip bg-ok-100 text-ok-600">
+            <svg class="w-3 h-3"><use href="#i-tick"/></svg>阴性
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3 mt-3">
+          <div class="rounded-xl bg-slate-50 p-3">
+            <div class="text-[10px] text-navy-700/60">甜蜜素</div>
+            <div class="text-sm font-bold mt-0.5" id="val-1">未检出</div>
+            <div class="flex gap-1 mt-2"><div id="bar-1a" class="ct-line bg-mei-500 flex-1"></div><div id="bar-1b" class="ct-line bg-mei-500 flex-1"></div></div>
+            <div class="text-[10px] text-navy-700/50 mt-1" id="hint-1">C 线 + T 线 均显色</div>
+          </div>
+          <div class="rounded-xl bg-slate-50 p-3">
+            <div class="text-[10px] text-navy-700/60">脱氢乙酸钠</div>
+            <div class="text-sm font-bold mt-0.5" id="val-2">未检出</div>
+            <div class="flex gap-1 mt-2"><div id="bar-2a" class="ct-line bg-mei-500 flex-1"></div><div id="bar-2b" class="ct-line bg-mei-500 flex-1"></div></div>
+            <div class="text-[10px] text-navy-700/50 mt-1" id="hint-2">C 线 + T 线 均显色</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- snapshot photo -->
+      <div class="glass rounded-2xl p-4 shadow-glass">
+        <div class="text-sm font-bold mb-2 flex items-center gap-2">
+          本次检测样本
+          <span class="chip bg-navy-100 text-navy-700"><svg class="w-3 h-3"><use href="#i-link"/></svg>已存证上链</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="rounded-xl overflow-hidden bg-slate-100 aspect-square">
+            <img id="snap-photo" alt="检测样本" class="w-full h-full object-cover">
+          </div>
+          <div class="rounded-xl bg-slate-50 p-3 flex flex-col justify-between">
+            <div>
+              <div class="text-[10px] text-navy-700/55">检测时间</div>
+              <div class="text-sm font-bold" id="snap-time">--</div>
+              <div class="text-[10px] text-navy-700/55 mt-2">环境光校准</div>
+              <div class="text-sm font-bold flex items-center gap-1 text-ok-600">
+                <svg class="w-3.5 h-3.5"><use href="#i-tick"/></svg>已扣除
+              </div>
+            </div>
+            <div class="text-[10px] text-navy-700/45 mt-2 break-all font-mono" id="snap-hash">hash: --</div>
+          </div>
+        </div>
+        <div id="ai-summary" class="mt-3 text-[11px] text-navy-700/70 leading-relaxed"></div>
+      </div>
+    </div>
+
+    <!-- joint logic explainer -->
+    <div class="glass rounded-2xl p-4 mb-4 shadow-glass">
+      <div class="text-xs font-bold mb-2 flex items-center gap-1.5 text-navy-700">
+        <svg class="w-3.5 h-3.5"><use href="#i-shield"/></svg>
+        双核联合判定逻辑
+      </div>
+      <div class="grid grid-cols-3 gap-2 text-[10px] text-navy-700/75">
+        <div class="rounded-lg p-2.5 bg-ok-100/60">
+          <div class="font-bold text-ok-600">链 ✓ + 试纸 ✓</div>
+          <div class="mt-1">双重安全</div>
+        </div>
+        <div class="rounded-lg p-2.5 bg-warn-100/60">
+          <div class="font-bold text-warn-600">链 ✓ + 临界</div>
+          <div class="mt-1">建议复检</div>
+        </div>
+        <div class="rounded-lg p-2.5 bg-mei-50">
+          <div class="font-bold text-mei-600">任一异常</div>
+          <div class="mt-1">高风险</div>
+        </div>
+      </div>
+    </div>
+
+    <button onclick="go('view-home')" class="w-full py-3.5 rounded-2xl glass-dark text-white font-semibold active:scale-[.98] transition flex items-center justify-center gap-2">
+      <svg class="w-5 h-5"><use href="#i-refresh"/></svg>
+      完成 · 返回
+    </button>
+  </section>
+
+  <footer class="text-center py-6 text-[10px] text-navy-700/40 tracking-wide">
+    果安扣 Pro · 漳州杨梅安全溯源 · 2026
+  </footer>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

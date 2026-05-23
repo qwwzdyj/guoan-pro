@@ -1,0 +1,16 @@
+[Unit]
+Description=Cloudflare quick tunnel for guoan demo
+After=network.target nginx.service
+Requires=nginx.service
+
+[Service]
+Type=simple
+User=ubuntu
+ExecStart=/usr/local/bin/cloudflared tunnel --no-autoupdate --url http://127.0.0.1:80 --logfile /var/log/cloudflared.log
+Restart=always
+RestartSec=5
+StandardOutput=append:/var/log/cloudflared.log
+StandardError=append:/var/log/cloudflared.log
+
+[Install]
+WantedBy=multi-user.target

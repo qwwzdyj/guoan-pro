@@ -1,0 +1,39 @@
+# ---- secrets / local config ----
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# ---- python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# ---- editor / OS ----
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# ---- build / dist artifacts ----
+dist/
+build/
+out/
+node_modules/
+
+# ---- local user data we never want to ship ----
+photos/
+slides/
+outputs/
+tmp/
+*.pptx
+*.pdf
+
+# ---- but keep examples / docs assets ----
+!docs/**/*.png
+!docs/**/*.jpg
+!docs/**/*.svg

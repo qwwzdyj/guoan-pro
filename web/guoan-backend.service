@@ -1,0 +1,19 @@
+[Unit]
+Description=Guoan Pro demo backend (AI test-strip judgement proxy)
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/var/www/guoan
+Environment=GUOAN_API_KEY=<REPLACE_WITH_YOUR_API_KEY>
+Environment=GUOAN_API_BASE=https://yunwu.ai/v1
+Environment=GUOAN_MODEL=gpt-5.5
+Environment=GUOAN_PORT=8765
+ExecStart=/usr/bin/python3 /var/www/guoan/backend.py
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
